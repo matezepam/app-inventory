@@ -13,15 +13,33 @@ The screenshots show a sample catalog from the earlier Andes build.
 You need Docker with Compose and OpenSSL. The setup script generates local credentials and certificates. See [the environment template](.env.example) for the configuration keys.
 
 ```sh
+git clone https://github.com/matezepam/app-inventory.git
+cd app-inventory
 sh ops/setup.sh
-docker compose up --build -d
+docker compose up --build -d --wait
 ```
+
+Sign in to GitHub through your Git client before cloning this private repository. A fresh install generates its own credentials. To keep your previous accounts and data, follow the restore instructions below from a fresh clone.
 
 Open https://localhost:8443. Import `ops/tls/ca.crt` into the device's trusted certificate authorities before connecting. Keep the CA private key and `.env` private. An HTTP request on port 8080 redirects to HTTPS. For Podman, use `podman compose up --build -d` with a Compose provider installed.
 
 On a fresh database, the service creates the initial administrator from `ADMIN_USERNAME`, `ADMIN_NAME` and `ADMIN_PASSWORD` in `.env`. Change that password in Settings after signing in. For existing PostgreSQL volumes, `POSTGRES_PASSWORD` only applies at cluster initialization. Set the generated `.env` values to match the database roles' provisioned passwords before restarting, or rotate both database passwords and then update `.env`. Preserve the data volumes during the upgrade.
 
 For portal development, start Compose and run `npm ci` and `npm run dev` from `portal`. Open https://127.0.0.1:5173. Vite forwards API calls to the Compose HTTPS endpoint on port 8443 and validates its local certificate. For a separately started Spring Boot instance, set `ANDES_API_ORIGIN=http://127.0.0.1:8080` when starting Vite. The Nginx login rate limit applies to the Compose endpoint.
+
+## Restore a backup
+
+Install Git, Docker with Compose, OpenSSL, GnuPG and curl. In a fresh clone, before running setup, retrieve the encrypted backup from the private backup branch:
+
+```sh
+git fetch origin backup
+(umask 077; git show FETCH_HEAD:sprint-data.tar.gpg > ../sprint-data.tar.gpg)
+bash ops/restore.sh ../sprint-data.tar.gpg
+```
+
+Enter the backup password when GnuPG prompts. The restore imports both PostgreSQL databases, including employee accounts, inventory photos and audit history. It also restores local configuration and TLS certificates. Only the encrypted archive is stored on GitHub.
+
+After restore, use `docker compose --project-name sprint-restored` to manage this installation. Prefix the command with `sudo` if your Docker installation requires it. Import `ops/tls/ca.crt` on the new device, open https://localhost:8443 and sign in with your existing account.
 
 ## Accounts and access
 
