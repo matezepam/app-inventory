@@ -1,0 +1,59 @@
+services:
+  portal:
+    build:
+      context: .
+      dockerfile: portal/containerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ./ops/tls/server.crt:/etc/nginx/tls/server.crt:ro,Z
+      - ./ops/tls/server.key:/etc/nginx/tls/server.key:ro,Z
+    depends_on:
+      - service
+  service:
+    build:
+      context: service
+      dockerfile: containerfile
+    environment:
+      INVENTORY_JDBC: jdbc:postgresql://inventory:5432/inventory
+      AUDIT_JDBC: jdbc:postgresql://audit:5432/audit
+      INVENTORY_PASSWORD: ${INVENTORY_PASSWORD:?Run sh ops/setup.sh first}
+      AUDIT_PASSWORD: ${AUDIT_PASSWORD:?Run sh ops/setup.sh first}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_NAME: ${ADMIN_NAME:-Inventory Administrator}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      inventory:
+        condition: service_healthy
+      audit:
+        condition: service_healthy
+  inventory:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: ${INVENTORY_PASSWORD:?Run sh ops/setup.sh first}
+    volumes:
+      - inventory:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "inventory"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  audit:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: audit
+      POSTGRES_USER: audit
+      POSTGRES_PASSWORD: ${AUDIT_PASSWORD:?Run sh ops/setup.sh first}
+    volumes:
+      - audit:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "audit"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  inventory:
+  audit:

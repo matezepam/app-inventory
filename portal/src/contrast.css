@@ -1,0 +1,57 @@
+:root[data-contrast="paper"] {
+  color-scheme: light;
+  --mono-background: #fff;
+  --mono-foreground: #000;
+  --mono-subtle: #ebebeb;
+  --mono-border: #555;
+}
+
+:root[data-contrast="ink"] {
+  color-scheme: dark;
+  --mono-background: #000;
+  --mono-foreground: #fff;
+  --mono-subtle: #242424;
+  --mono-border: #aaa;
+}
+
+:root[data-contrast] {
+  color: var(--mono-foreground);
+  background: var(--mono-background);
+  --navy: var(--mono-foreground);
+  --blue: var(--mono-foreground);
+  --muted: var(--mono-foreground);
+  --red: var(--mono-foreground);
+  --yellow: var(--mono-subtle);
+  --border: var(--mono-border);
+  --sales-surface: var(--mono-background);
+  --sales-text: var(--mono-foreground);
+  --sales-line: var(--mono-foreground);
+}
+
+[data-contrast] :is(.sidebar, nav, .panel, .metrics article, .button, .icon, input, select, textarea, dialog,
+  .sidebar-foot, .mobile-catalog li, .work-list li, .photo-slot-cover, .placeholder, .gallery-track) {
+  background: var(--mono-background);
+  color: var(--mono-foreground);
+  border-color: var(--mono-border);
+  box-shadow: none;
+}
+
+[data-contrast] :is(thead, tbody tr:hover, .primary, .metric-icon, .brand-icon, .badge, .error, .notice,
+  .sales-switch [aria-pressed="true"], nav [aria-current], nav a:hover, .button:hover:not(:disabled), .icon:hover:not(:disabled)) {
+  background: var(--mono-subtle);
+  color: var(--mono-foreground);
+  border-color: var(--mono-border);
+}
+
+[data-contrast] :is(nav a, nav a[aria-current] svg, .brand small, .sidebar-foot, th, td) {
+  color: var(--mono-foreground);
+  border-color: var(--mono-border);
+}
+
+[data-contrast] nav [aria-current] { text-decoration: underline; text-underline-offset: 3px; }
+[data-contrast] .badge { outline: 1px solid var(--mono-border); }
+[data-contrast] .flag, [data-contrast] .color-label i { filter: grayscale(1); border-color: var(--mono-border); }
+[data-contrast] .gallery-dots span { background: var(--mono-border); }
+[data-contrast] .gallery-dots button[aria-current] span { background: var(--mono-foreground); }
+[data-contrast] dialog::backdrop { background: #606060b0; }
+[data-contrast] :focus-visible { outline-color: var(--mono-foreground); }

@@ -3,11 +3,11 @@ dist/
 target/
 .env
 .env.*
-!.env.example
 ops/tls/
+test-results/
+playwright-report/
+!.env.example
 *.key
 *.pem
 *.p12
 *.pfx
-test-results/
-playwright-report/

@@ -1,0 +1,75 @@
+name: Compose and browser tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Compose / ${{ matrix.profile }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: desktop
+            browser: chromium
+          - profile: iphone
+            browser: webkit
+          - profile: android
+            browser: chromium
+          - profile: team
+            browser: chromium
+          - profile: statistics
+            browser: chromium
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portal/package-lock.json
+      - name: Validate and start the disposable stack
+        run: |
+          sh ops/setup.sh
+          docker compose config --quiet
+          if [ "${{ matrix.profile }}" = "team" ]; then
+            docker compose up --wait --wait-timeout 90 inventory audit
+            docker compose exec -T inventory psql -U inventory -d inventory -v ON_ERROR_STOP=1 < service/src/main/resources/db/inventory/v1-inventory.sql
+            docker compose exec -T audit psql -U audit -d audit -v ON_ERROR_STOP=1 < service/src/main/resources/db/audit/v1-audit.sql
+          fi
+          docker compose up --build --wait --wait-timeout 90
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors --cacert ops/tls/ca.crt https://localhost:8443/api/health
+      - name: Install browser test dependencies
+        working-directory: portal
+        run: |
+          npm ci
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Test through Nginx and PostgreSQL
+        run: |
+          set -a
+          . ./.env
+          set +a
+          npm --prefix portal test -- --project=${{ matrix.profile }}
+      - name: Read Compose logs
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Upload browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: browser-failures-${{ matrix.profile }}
+          path: portal/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop the disposable stack
+        if: always()
+        run: docker compose down --volumes
